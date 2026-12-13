@@ -1,3 +1,5 @@
+import 'dart:convert';
+import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -45,7 +47,10 @@ class Expense {
         'date': date.toIso8601String(),
       };
   factory Expense.fromJson(Map<String, dynamic> j) => Expense(
-        j['id'], j['cat'], (j['amount'] as num).toDouble(), j['note'] ?? '',
+        j['id'],
+        j['cat'],
+        (j['amount'] as num).toDouble(),
+        j['note'] ?? '',
         DateTime.parse(j['date']),
       );
 }
@@ -69,8 +74,12 @@ class Debt {
         'paid': paid,
       };
   factory Debt.fromJson(Map<String, dynamic> j) => Debt(
-        j['id'], j['person'], (j['amount'] as num).toDouble(), j['note'] ?? '',
-        DateTime.parse(j['date']), j['owedToMe'] as bool,
+        j['id'],
+        j['person'],
+        (j['amount'] as num).toDouble(),
+        j['note'] ?? '',
+        DateTime.parse(j['date']),
+        j['owedToMe'] as bool,
         paid: j['paid'] as bool? ?? false,
       );
 }
@@ -141,19 +150,22 @@ class _HomePageState extends State<HomePage> {
     setState(() {
       if (e != null) {
         expenses = (jsonDecode(e) as List)
-            .map((x) => Expense.fromJson(x as Map<String, dynamic>)).toList();
+            .map((x) => Expense.fromJson(x as Map<String, dynamic>))
+            .toList();
       }
       if (d != null) {
         debts = (jsonDecode(d) as List)
-            .map((x) => Debt.fromJson(x as Map<String, dynamic>)).toList();
+            .map((x) => Debt.fromJson(x as Map<String, dynamic>))
+            .toList();
       }
     });
   }
 
   Future<void> _save() async {
     final p = await SharedPreferences.getInstance();
-    await p.setString('expenses', jsonEncode(expenses.map((e) => e.toJson()).toList()));
-    await p.setString('debts', jsonEncode(debts.map((e) => e.toJson()).toList()));
+    await p.setString(
+        'expenses', jsonEncode(expenses.map((e) => e.toJson()).toList()));
+    await p.setString('debts', jsonEncode(debts.map((d) => d.toJson()).toList()));
   }
 
   List<Expense> get monthExpenses => expenses
@@ -165,10 +177,19 @@ class _HomePageState extends State<HomePage> {
       setState(() => month = DateTime(month.year, month.month + d));
 
   double? _parse(String s) {
-    final t = s.replaceAll('٠', '0').replaceAll('١', '1').replaceAll('٢', '2')
-        .replaceAll('٣', '3').replaceAll('٤', '4').replaceAll('٥', '5')
-        .replaceAll('٦', '6').replaceAll('٧', '7').replaceAll('٨', '8')
-        .replaceAll('٩', '9').replaceAll(',', '.').replaceAll(' ', '');
+    final t = s
+        .replaceAll('٠', '0')
+        .replaceAll('١', '1')
+        .replaceAll('٢', '2')
+        .replaceAll('٣', '3')
+        .replaceAll('٤', '4')
+        .replaceAll('٥', '5')
+        .replaceAll('٦', '6')
+        .replaceAll('٧', '7')
+        .replaceAll('٨', '8')
+        .replaceAll('٩', '9')
+        .replaceAll(',', '.')
+        .replaceAll(' ', '');
     final v = double.tryParse(t);
     return (v == null || v <= 0) ? null : v;
   }
@@ -363,12 +384,18 @@ class _HomePageState extends State<HomePage> {
     final total = list.fold<double>(0, (s, e) => s + e.amount);
     final now = DateTime.now();
     final today = list
-        .where((e) => e.date.year == now.year && e.date.month == now.month && e.date.day == now.day)
+        .where((e) =>
+            e.date.year == now.year &&
+            e.date.month == now.month &&
+            e.date.day == now.day)
         .fold<double>(0, (s, e) => s + e.amount);
     final isCurrent = month.year == now.year && month.month == now.month;
-    final days = isCurrent ? now.day : DateUtils.getDaysInMonth(month.year, month.month);
+    final days =
+        isCurrent ? now.day : DateUtils.getDaysInMonth(month.year, month.month);
     final avg = total / days;
-    final maxE = list.isEmpty ? 0.0 : list.map((e) => e.amount).reduce((a, b) => a > b ? a : b);
+    final maxE = list.isEmpty
+        ? 0.0
+        : list.map((e) => e.amount).reduce((a, b) => a > b ? a : b);
 
     return [
       Row(children: [
@@ -380,12 +407,16 @@ class _HomePageState extends State<HomePage> {
             style: const TextStyle(fontSize: 18, color: Colors.white70)),
       ]),
       const SizedBox(height: 24),
-      Row(crossAxisAlignment: CrossAxisAlignment.baseline, textBaseline: TextBaseline.alphabetic, children: [
-        Text(fmt(total),
-            style: const TextStyle(fontSize: 64, fontWeight: FontWeight.w800, height: 1)),
-        const SizedBox(width: 8),
-        const Text('دج', style: TextStyle(fontSize: 22, color: Colors.white54)),
-      ]),
+      Row(
+          crossAxisAlignment: CrossAxisAlignment.baseline,
+          textBaseline: TextBaseline.alphabetic,
+          children: [
+            Text(fmt(total),
+                style: const TextStyle(
+                    fontSize: 64, fontWeight: FontWeight.w800, height: 1)),
+            const SizedBox(width: 8),
+            const Text('دج', style: TextStyle(fontSize: 22, color: Colors.white54)),
+          ]),
       const SizedBox(height: 8),
       Text('اليوم: ${fmt(today)} دج',
           style: const TextStyle(fontSize: 17, color: Colors.white54)),
@@ -503,8 +534,10 @@ class _HomePageState extends State<HomePage> {
 
   List<Widget> _debtsView() {
     final open = debts.where((d) => !d.paid);
-    final forMe = open.where((d) => d.owedToMe).fold<double>(0, (s, d) => s + d.amount);
-    final onMe = open.where((d) => !d.owedToMe).fold<double>(0, (s, d) => s + d.amount);
+    final forMe =
+        open.where((d) => d.owedToMe).fold<double>(0, (s, d) => s + d.amount);
+    final onMe =
+        open.where((d) => !d.owedToMe).fold<double>(0, (s, d) => s + d.amount);
     return [
       Row(children: [
         Expanded(child: _debtSummary('لي عند الناس', forMe, kAccent)),
@@ -546,7 +579,8 @@ class _HomePageState extends State<HomePage> {
           Text(label, style: const TextStyle(color: Colors.white54)),
           const SizedBox(height: 8),
           Text('${fmt(v)} دج',
-              style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: color)),
+              style:
+                  TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: color)),
         ]),
       );
 
@@ -554,8 +588,42 @@ class _HomePageState extends State<HomePage> {
     final color = d.owedToMe ? kAccent : const Color(0xFFE86C6C);
     return Dismissible(
       key: ValueKey(d.id),
+      direction: DismissDirection.horizontal,
+      background: Container(color: Colors.red.withOpacity(0.4)),
       onDismissed: (_) {
         setState(() => debts.removeWhere((x) => x.id == d.id));
         _save();
       },
-      backgr
+      child: ListTile(
+        contentPadding: EdgeInsets.zero,
+        leading: Checkbox(
+          value: d.paid,
+          activeColor: color,
+          onChanged: (v) {
+            setState(() => d.paid = v ?? false);
+            _save();
+          },
+        ),
+        title: Text(
+          d.note.isEmpty ? d.person : '${d.person} • ${d.note}',
+          style: TextStyle(
+            decoration: d.paid ? TextDecoration.lineThrough : null,
+            color: d.paid ? Colors.white38 : Colors.white,
+          ),
+        ),
+        subtitle: Text(
+          '${d.owedToMe ? 'لي عنده' : 'عليّ له'} • ${d.date.day} ${months[d.date.month - 1]}',
+          style: const TextStyle(color: Colors.white38),
+        ),
+        trailing: Text(
+          '${fmt(d.amount)} دج',
+          style: TextStyle(
+            fontSize: 17,
+            fontWeight: FontWeight.bold,
+            color: d.paid ? Colors.white38 : color,
+          ),
+        ),
+      ),
+    );
+  }
+}
