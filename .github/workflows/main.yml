@@ -28,22 +28,6 @@ jobs:
           key: gradle-${{ runner.os }}-${{ github.run_id }}
           restore-keys: gradle-${{ runner.os }}-
 
-      - name: Add Maven mirror (avoid 429 errors)
-        run: |
-          mkdir -p ~/.gradle/init.d
-          cat > ~/.gradle/init.d/mirror.gradle <<'EOF'
-          beforeSettings { settings ->
-            settings.pluginManagement.repositories {
-              maven { url 'https://maven-central.storage-download.googleapis.com/maven2/' }
-            }
-          }
-          allprojects {
-            repositories {
-              maven { url 'https://maven-central.storage-download.googleapis.com/maven2/' }
-            }
-          }
-          EOF
-
       - name: Create Android project
         run: flutter create --platforms=android --project-name masarif --org dz.masarif .
 
@@ -51,10 +35,10 @@ jobs:
 
       - name: Build APK (with retries)
         run: |
-          for i in 1 2 3; do
+          for i in 1 2 3 4; do
             flutter build apk --release && exit 0
-            echo "Attempt $i failed, retrying in 30s..."
-            sleep 30
+            echo "Attempt $i failed, retrying in 60s..."
+            sleep 60
           done
           exit 1
 
